@@ -12,14 +12,27 @@
 @endsection
 
 @section('content')
-    <div class="grid grid-3" style="gap: 1rem;">
-        <div class="card" style="grid-column: span 2;">
+    <style>
+        .menu-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem; }
+        .menu-card img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:1rem; margin-bottom:1rem; }
+        .quantity-input { width: 100px; }
+        .main-grid { display: grid; gap: 1rem; }
+        
+        @media (max-width: 768px) {
+            .menu-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+            .quantity-input { width: 100%; }
+            .main-grid { grid-template-columns: 1fr !important; }
+        }
+    </style>
+    
+    <div class="main-grid" style="grid-template-columns: 1fr 300px;">
+        <div class="card">
             <h2>Daftar Menu</h2>
-            <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;">
+            <div class="grid menu-grid">
                 @forelse($menuItems as $item)
                     <div class="menu-card">
                         @if($item->image_path)
-                            <img src="{{ asset($item->image_path) }}" alt="{{ $item->name }}" style="width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:1rem; margin-bottom:1rem;">
+                            <img src="{{ asset($item->image_path) }}" alt="{{ $item->name }}">
                         @endif
                         <small>{{ ucfirst($item->category) }}</small>
                         <h3>{{ $item->name }}</h3>
@@ -28,8 +41,8 @@
                         <form action="{{ route('table.addToCart', $table->code) }}" method="POST" style="margin-top: 1rem; display: grid; gap: .75rem;">
                             @csrf
                             <input type="hidden" name="menu_item_id" value="{{ $item->id }}">
-                            <input type="number" name="quantity" value="1" min="1" class="form-control" style="width: 100px;">
-                            <button type="submit" class="button">Tambah ke Keranjang</button>
+                            <input type="number" name="quantity" value="1" min="1" class="form-control quantity-input">
+                            <button type="submit" class="button">Tambah</button>
                         </form>
                     </div>
                 @empty
@@ -37,11 +50,11 @@
                 @endforelse
             </div>
         </div>
-        <div class="card">
-            <h2>Ringkasan Pesanan</h2>
-            <p>Keranjang: {{ count($cartItems) }} item.</p>
-            <p>Total: Rp {{ number_format($cartTotal, 0, ',', '.') }}</p>
-            <a href="{{ route('table.cart', $table->code) }}" class="button">Lihat Keranjang</a>
+        <div class="card" style="height: fit-content; position: sticky; top: 1rem;">
+            <h2 style="font-size: 1.1rem; margin-bottom: 1rem;">Ringkasan</h2>
+            <p><strong>{{ count($cartItems) }}</strong> item</p>
+            <p style="font-size: 1.3rem; font-weight: 700; color: #0f766e;">Rp {{ number_format($cartTotal, 0, ',', '.') }}</p>
+            <a href="{{ route('table.cart', $table->code) }}" class="button" style="width: 100%;">Ke Keranjang</a>
         </div>
     </div>
 @endsection
