@@ -30,18 +30,72 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
-## Running the Cafe App
+## Running the Cafe App (first time)
 
-1. Pastikan menggunakan PHP 8.2+.
-2. Jalankan `composer install`.
-3. Buat file database SQLite jika belum ada: `touch database/database.sqlite`.
-4. Jalankan migrasi dan seeder:
-   - `php artisan migrate`
-   - `php artisan db:seed`
-5. Jalankan server: `php artisan serve`
-6. Buka `http://localhost:8000/admin/login` untuk admin.
+Quick start (development):
 
-Default password admin: `admin123` (ubah di `.env` jika perlu).
+1. Ensure you have PHP 8.3, Composer, and a local database (MySQL or SQLite).
+2. Install PHP dependencies:
+
+```bash
+composer install
+```
+
+3. Copy and edit environment file:
+
+```bash
+cp .env.example .env
+# Edit .env to set DB_*, XENDIT_API_KEY (optional) and other values
+```
+
+4. Generate the application key:
+
+```bash
+php artisan key:generate
+```
+
+5. Run database migrations and seeders:
+
+If you want to use SQLite for local development:
+
+```bash
+touch database/database.sqlite
+# in .env set DB_CONNECTION=sqlite and DB_DATABASE=database/database.sqlite
+php artisan migrate --seed
+```
+
+If using MySQL/MariaDB, set DB_HOST/DB_DATABASE/DB_USERNAME/DB_PASSWORD in `.env` then:
+
+```bash
+php artisan migrate --seed
+```
+
+6. (Optional) Create an admin user with Tinker if none exists:
+
+```bash
+php artisan tinker
+\App\Models\User::create([
+   'name' => 'Admin',
+   'email' => 'admin@cafemu.test',
+   'password' => bcrypt('admin123'),
+   'role' => 'admin',
+]);
+```
+
+7. Run the local server:
+
+```bash
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+8. Open the admin panel in your browser:
+
+http://127.0.0.1:8000/admin/login
+
+Notes:
+- The app supports QRIS (Xendit). Add `XENDIT_API_KEY` to `.env` to enable live invoice creation.
+- The UI and admin features assume a `users` table with a `role` column where admin accounts have `role = 'admin'`.
+- The `.env` value `ADMIN_PASSWORD` is not used by database-backed admin auth; create a user in the DB or via Tinker as shown above.
 
 ## Learning Laravel
 
