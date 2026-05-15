@@ -30,8 +30,9 @@ class AdminController extends Controller
             return back()->with('error', 'Email atau password salah.');
         }
 
-        if ($user->role !== 'admin') {
-            return back()->with('error', 'Hanya admin yang bisa mengakses halaman ini.');
+        // allow both admin and cashier to login
+        if (! in_array($user->role, ['admin', 'cashier'])) {
+            return back()->with('error', 'Akun ini tidak memiliki akses admin.');
         }
 
         $request->session()->put('admin_user_id', $user->id);
@@ -46,8 +47,10 @@ class AdminController extends Controller
         return redirect()->route('admin.login');
     }
 
-    public function dashboard()
+    public function dashboard(Request $request)
     {
+        $currentUser = $request->attributes->get('admin_user') ?? null;
+
         return view('admin.dashboard', [
             'menuCount' => MenuItem::count(),
             'tableCount' => CafeTable::count(),
@@ -58,7 +61,26 @@ class AdminController extends Controller
                 ->latest()
                 ->take(10)
                 ->get(),
+            'currentUser' => $currentUser,
         ]);
+    }
+
+    /**
+     * Income report view (admin only)
+     */
+    public function incomeReport(Request $request)
+    {
+        $start = $request->input('start') ? now()->parse($request->input('start'))->startOfDay() : now()->subDays(7)->startOfDay();
+        $end = $request->input('end') ? now()->parse($request->input('end'))->endOfDay() : now()->endOfDay();
+
+        $orders = Order::where('status', 'paid')
+            ->whereBetween('created_at', [$start, $end])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $total = $orders->sum('total');
+
+        return view('admin.reports.income', compact('orders', 'total', 'start', 'end'));
     }
 
     public function users()

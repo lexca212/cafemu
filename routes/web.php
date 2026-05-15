@@ -28,13 +28,20 @@ Route::middleware('web')->group(function () {
     Route::middleware('admin.auth')->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'dashboard'])->name('admin.dashboard');
         Route::post('/logout', [AdminController::class, 'logout'])->name('admin.logout');
-        Route::resource('menu', MenuItemController::class)->names('admin.menu');
-        Route::resource('tables', CafeTableController::class)->names('admin.tables');
-        Route::get('/users', [AdminController::class, 'users'])->name('admin.users.index');
-        Route::get('/users/create', [AdminController::class, 'createUser'])->name('admin.users.create');
-        Route::post('/users', [AdminController::class, 'storeUser'])->name('admin.users.store');
-        Route::delete('/users/{user}', [AdminController::class, 'destroyUser'])->name('admin.users.destroy');
+
+        // Routes both admin and cashier can access
         Route::post('/orders/{order}/pay', [AdminController::class, 'markOrderPaid'])->name('admin.orders.pay');
         Route::get('/orders/recent-json', [AdminController::class, 'recentOrdersJson'])->name('admin.orders.recent.json');
+
+        // Admin-only routes (ensure admin role)
+        Route::middleware(\App\Http\Middleware\EnsureIsAdmin::class)->group(function () {
+            Route::resource('menu', MenuItemController::class)->names('admin.menu');
+            Route::resource('tables', CafeTableController::class)->names('admin.tables');
+            Route::get('/users', [AdminController::class, 'users'])->name('admin.users.index');
+            Route::get('/users/create', [AdminController::class, 'createUser'])->name('admin.users.create');
+            Route::post('/users', [AdminController::class, 'storeUser'])->name('admin.users.store');
+            Route::delete('/users/{user}', [AdminController::class, 'destroyUser'])->name('admin.users.destroy');
+            Route::get('/reports/income', [AdminController::class, 'incomeReport'])->name('admin.reports.income');
+        });
     });
 });

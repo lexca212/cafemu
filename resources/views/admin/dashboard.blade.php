@@ -7,9 +7,15 @@
 
 @section('header-actions')
     <div class="nav">
-        <a href="{{ route('admin.menu.index') }}" class="button secondary">Menu</a>
-        <a href="{{ route('admin.tables.index') }}" class="button secondary">Meja</a>
-        <a href="{{ route('admin.users.index') }}" class="button secondary">Kasir</a>
+        @if(optional($currentUser)->role === 'admin')
+            <a href="{{ route('admin.menu.index') }}" class="button secondary">Menu</a>
+            <a href="{{ route('admin.tables.index') }}" class="button secondary">Meja</a>
+            <a href="{{ route('admin.users.index') }}" class="button secondary">Kasir</a>
+            <a href="{{ route('admin.reports.income') }}" class="button secondary">Laporan</a>
+        @else
+            <a href="{{ route('admin.dashboard') }}" class="button secondary">Dashboard</a>
+        @endif
+
         <form action="{{ route('admin.logout') }}" method="POST" style="display:inline;">
             @csrf
             <button type="submit" class="button danger">Keluar</button>
