@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CafeTable;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\User;
 use App\Services\XenditService;
 use Illuminate\Http\Request;
@@ -152,6 +153,7 @@ class AdminController extends Controller
             'orders' => $orders->map(function ($order) {
                 return [
                     'id' => $order->id,
+                    'register_number' => $order->register_number,
                     'table' => $order->table->name,
                     'customer_name' => $order->customer_name ?: 'Tamu',
                     'payment_method' => ucfirst($order->payment_method ?? '-'),
@@ -165,4 +167,99 @@ class AdminController extends Controller
             }),
         ]);
     }
+
+    /**
+     * Delete an order from income report
+     */
+    public function destroyOrder(Order $order)
+    {
+        $order->items()->delete();
+        $order->delete();
+
+        return back()->with('success', 'Pesanan berhasil dihapus dari laporan.');
+    }
+
+    /**
+     * Show cashier order creation form
+     */
+    public function createCashierOrder(Request $request)
+    {
+        $currentUser = $request->attributes->get('admin_user') ?? null;
+        
+        if ($currentUser && $currentUser->role !== 'cashier') {
+            return redirect()->route('admin.dashboard')->with('error', 'Hanya kasir yang dapat membuat pesanan.');
+        }
+
+        $tables = CafeTable::orderBy('name')->get();
+        $menuItems = MenuItem::where('active', true)->orderBy('category')->orderBy('name')->get();
+
+        return view('admin.cashier.order-create', compact('tables', 'menuItems'));
+    }
+
+    /**
+     * Store order from cashier
+     */
+    public function storeCashierOrder(Request $request)
+    {
+        $currentUser = $request->attributes->get('admin_user') ?? null;
+        
+        if ($currentUser && $currentUser->role !== 'cashier') {
+            return redirect()->route('admin.dashboard')->with('error', 'Hanya kasir yang dapat membuat pesanan.');
+        }
+
+        $attributes = $request->validate([
+            'cafe_table_id' => 'required|exists:cafe_tables,id',
+            'customer_name' => 'nullable|string|max:100',
+            'payment_method' => 'required|in:qris,cash',
+            'items' => 'required|array|min:1',
+            'items.*.menu_item_id' => 'required|exists:menu_items,id',
+            'items.*.quantity' => 'required|integer|min:1',
+        ]);
+
+        $table = CafeTable::find($attributes['cafe_table_id']);
+        $total = 0;
+        $cartItems = [];
+
+        // Calculate total and prepare items
+        foreach ($attributes['items'] as $item) {
+            $menuItem = MenuItem::find($item['menu_item_id']);
+            if ($menuItem) {
+                $subtotal = $menuItem->price * $item['quantity'];
+                $total += $subtotal;
+                $cartItems[] = [
+                    'menu_item' => $menuItem,
+                    'quantity' => $item['quantity'],
+                ];
+            }
+        }
+
+        if ($total == 0) {
+            return back()->with('error', 'Pesanan tidak valid.')->withInput();
+        }
+
+        // Create order
+        $order = Order::create([
+            'cafe_table_id' => $attributes['cafe_table_id'],
+            'status' => 'pending',
+            'payment_method' => $attributes['payment_method'],
+            'total' => $total,
+            'customer_name' => $attributes['customer_name'] ?? null,
+        ]);
+
+        // Create order items
+        foreach ($attributes['items'] as $item) {
+            $menuItem = MenuItem::find($item['menu_item_id']);
+            OrderItem::create([
+                'order_id' => $order->id,
+                'menu_item_id' => $item['menu_item_id'],
+                'quantity' => $item['quantity'],
+                'price' => $menuItem->price,
+            ]);
+        }
+
+        return redirect()->route('admin.dashboard')
+            ->with('success', "Pesanan #{$order->register_number} untuk meja {$table->name} berhasil dibuat.");
+    }
 }
+
+

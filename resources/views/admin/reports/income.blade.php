@@ -46,24 +46,32 @@
                 <thead>
                     <tr>
                         <th>Tanggal</th>
-                        <th>No</th>
+                        <th>No Register</th>
                         <th>Meja</th>
                         <th>Pelanggan</th>
                         <th>Total</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($orders as $order)
                         <tr>
                             <td>{{ $order->created_at->format('d/m/Y H:i') }}</td>
-                            <td>#{{ $order->id }}</td>
+                            <td><strong>{{ $order->register_number }}</strong></td>
                             <td>{{ $order->table->name }}</td>
                             <td>{{ $order->customer_name ?? 'Tamu' }}</td>
                             <td><strong>Rp {{ number_format($order->total, 0, ',', '.') }}</strong></td>
+                            <td>
+                                <form action="{{ route('admin.orders.destroy', $order) }}" method="POST" style="display:inline;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="button danger" onclick="return confirm('Yakin hapus pesanan ini?')" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;">Hapus</button>
+                                </form>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" style="text-align:center; color:#999;">Tidak ada data untuk periode ini</td>
+                            <td colspan="6" style="text-align:center; color:#999;">Tidak ada data untuk periode ini</td>
                         </tr>
                     @endforelse
                 </tbody>

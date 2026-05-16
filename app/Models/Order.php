@@ -17,6 +17,7 @@ class Order extends Model
         'customer_name',
         'xendit_invoice_id',
         'xendit_invoice_url',
+        'register_number',
     ];
 
     protected $casts = [
@@ -31,5 +32,16 @@ class Order extends Model
     public function items()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($model) {
+            if (! $model->register_number) {
+                $model->register_number = 'ORD-' . date('YmdHis') . '-' . str_pad(rand(1, 999), 3, '0', STR_PAD_LEFT);
+            }
+        });
     }
 }

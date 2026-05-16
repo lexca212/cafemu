@@ -12,6 +12,8 @@
             <a href="{{ route('admin.tables.index') }}" class="button secondary">Meja</a>
             <a href="{{ route('admin.users.index') }}" class="button secondary">Kasir</a>
             <a href="{{ route('admin.reports.income') }}" class="button secondary">Laporan</a>
+        @elseif(optional($currentUser)->role === 'cashier')
+            <a href="{{ route('admin.cashier.order.create') }}" class="button">+ Buat Pesanan</a>
         @else
             <a href="{{ route('admin.dashboard') }}" class="button secondary">Dashboard</a>
         @endif
@@ -68,6 +70,7 @@
                 <table class="table">
                     <thead>
                         <tr>
+                            <th>No Register</th>
                             <th>Meja</th>
                             <th>Nama</th>
                             <th>Pesanan</th>
@@ -79,6 +82,7 @@
                     <tbody>
                         @foreach($recentOrders as $order)
                             <tr>
+                                <td><strong>{{ $order->register_number }}</strong></td>
                                 <td>{{ $order->table->name }}</td>
                                 <td>{{ $order->customer_name ?? 'Tamu' }}</td>
                                 <td>
@@ -107,13 +111,42 @@
     </div>
 
     <script>
+    // @var int $recentOrders
+    let lastOrderCount = @json(count($recentOrders));
+
+        function playNotificationSound() {
+            // Create beep sound using Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
         async function refreshAdminOrders() {
-            const response = await fetch('{{ route('admin.orders.recent.json') }}');
+            const response = await fetch('{{ route("admin.orders.recent.json") }}');
             if (!response.ok) {
                 return;
             }
 
             const data = await response.json();
+            
+            // Play sound if new orders arrived
+            if (data.orderCount > lastOrderCount) {
+                playNotificationSound();
+                lastOrderCount = data.orderCount;
+            }
+
             document.getElementById('badge-order-count').textContent = data.orderCount;
             document.getElementById('badge-pending-orders').textContent = data.pendingOrders;
             document.getElementById('badge-paid-orders').textContent = data.paidOrders;
@@ -128,6 +161,7 @@
                 const action = order.cash_action ? `<form action="/admin/orders/${order.id}/pay" method="POST" style="display:inline;"><input type="hidden" name="_token" value="{{ csrf_token() }}"><button type="submit" class="button action-button">Lunas</button></form>` : '—';
 
                 row.innerHTML = `
+                    <td><strong>${order.register_number}</strong></td>
                     <td>${order.table}</td>
                     <td>${order.customer_name}</td>
                     <td>${items}</td>
