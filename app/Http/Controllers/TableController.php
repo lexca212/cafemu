@@ -121,7 +121,7 @@ class TableController extends Controller
                 ->with('error', 'Keranjang kosong. Silakan pilih menu terlebih dahulu.');
         }
 
-        $total = collect($cartItems)->sum('subtotal');
+        $total = collect($cartItems)->sum('subtotal') * 1.007; // Adding 0.7% service fee
 
         $order = Order::create([
             'cafe_table_id' => $table->id,
