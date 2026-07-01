@@ -15,6 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.auth' => \App\Http\Middleware\AdminAuth::class,
         ]);
     })
+    ->withMiddleware(function ($middleware) {
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/xendit',
+        ]);
+    })
     ->withExceptions(function (Exceptions $exceptions) {
         //
     })->create();

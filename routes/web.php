@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\CafeTableController;
 use App\Http\Controllers\MenuItemController;
 use App\Http\Controllers\TableController;
+use App\Http\Controllers\XenditWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -21,6 +22,8 @@ Route::middleware('web')->group(function () {
     Route::post('/order/{order}/pay', [TableController::class, 'pay'])->name('order.pay');
     Route::get('/order/{order}/status', [TableController::class, 'status'])->name('order.status');
     Route::get('/order/{order}/thank-you', [TableController::class, 'thankYou'])->name('order.thankyou');
+
+    Route::post('/webhooks/xendit', [XenditWebhookController::class, 'handle'])->name('webhooks.xendit');
 
     Route::get('/admin/login', [AdminController::class, 'loginForm'])->name('admin.login');
     Route::post('/admin/login', [AdminController::class, 'login'])->name('admin.login.submit');
